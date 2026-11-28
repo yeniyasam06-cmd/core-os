@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#06080B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Core-OS v4.0 | S23 Adaptive Closed-Loop VBT Engine</title>
+<style>
+  :root {
+    --bg: #06080B;
+    --card: #10141A;
+    --card2: #171D26;
+    --border: #24303E;
+    --neon: #39FF14;
+    --neon-dim: rgba(57, 255, 20, 0.13);
+    --yellow: #FFD600;
+    --yellow-dim: rgba(255, 214, 0, 0.15);
+    --orange: #FF6B00;
+    --orange-dim: rgba(255, 107, 0, 0.16);
+    --red: #FF2E4C;
+    --red-dim: rgba(255, 46, 76, 0.18);
+    --cyan: #00E5FF;
+    --cyan-dim: rgba(0, 229, 255, 0.13);
+    --purple: #B388FF;
+    --text: #EFF4F9;
+    --muted: #8495A6;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh; overscroll-behavior: none;
+  }
+  .wrap { max-width: 530px; margin: 0 auto; padding: 10px 10px 92px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 2px 9px; border-bottom: 1px solid var(--border); margin-bottom: 8px;
+  }
+  .brand { font-size: 18px; font-weight: 900; letter-spacing: 0.6px; }
+  .brand span { color: var(--neon); }
+  .sub { font-size: 9.5px; color: var(--muted); font-family: monospace; letter-spacing: 0.3px; }
+  .badge {
+    font-size: 9.5px; font-weight: 800; padding: 3px 7px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--card2); color: var(--muted);
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .badge.ok { border-color: var(--neon); color: var(--neon); background: var(--neon-dim); }
+  .badge.yel { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-dim); }
+  .badge.warn { border-color: var(--orange); color: var(--orange); background: var(--orange-dim); }
+  .badge.err { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+  .badge.cyn { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+
+  .sensor-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 9px; }
+  .tab {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 9px 3px; border-radius: 10px; font-size: 10.5px; font-weight: 800;
+    text-align: center; cursor: pointer;
+  }
+  .tab.active { border-color: var(--neon); color: var(--neon); background: var(--neon-dim); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 13px; padding: 10px; margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px;
+    color: var(--muted); font-weight: 800; margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+
+  .alert-box {
+    border: 1px solid var(--orange); background: var(--orange-dim);
+    border-radius: 10px; padding: 8px 10px; font-size: 11px; line-height: 1.4;
+    margin-bottom: 8px; color: #FFD9BA;
+  }
+  .alert-box strong { color: var(--orange); }
+  .alert-box.blocked { border-color: var(--red); background: var(--red-dim); color: #FFD0D8; }
+  .alert-box.blocked strong { color: var(--red); }
+  .alert-box.info { border-color: var(--cyan); background: var(--cyan-dim); color: #CCF7FF; }
+  .alert-box.info strong { color: var(--cyan); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+
+  .stat {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 9px; padding: 7px 4px; text-align: center;
+  }
+  .stat .val { font-size: 16px; font-weight: 900; font-family: monospace; color: var(--text); }
+  .stat .val.neon { color: var(--neon); }
+  .stat .val.yel { color: var(--yellow); }
+  .stat .val.orange { color: var(--orange); }
+  .stat .val.red { color: var(--red); }
+  .stat .val.cyan { color: var(--cyan); }
+  .stat .val.purple { color: var(--purple); }
+  .stat .lbl { font-size: 9px; color: var(--muted); margin-top: 2px; text-transform: uppercase; font-weight: 700; }
+
+  .set-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+  .set-pill {
+    flex: 1; min-width: 48px; padding: 7px 3px; text-align: center;
+    border-radius: 8px; border: 1px solid var(--border); background: var(--card2);
+    font-family: monospace; font-size: 11.5px; font-weight: 800; color: var(--muted);
+  }
+  .set-pill.current { border-color: var(--neon); color: var(--neon); background: var(--neon-dim); }
+  .set-pill.done { border-color: #2B6B22; color: #8BE67A; background: rgba(57,255,20,0.06); }
+  .set-pill.adapted { border-style: dashed; border-color: var(--cyan); }
+
+  /* Live VBT Fatigue Chart */
+  .chart-card {
+    background: #0A0E13; border: 1px solid var(--border);
+    border-radius: 12px; padding: 7px 8px 5px; margin-bottom: 8px;
+  }
+  .chart-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 9.5px; font-family: monospace; color: var(--muted); margin-bottom: 4px;
+  }
+  #vlCanvas { width: 100%; height: 110px; display: block; border-radius: 6px; }
+
+  /* CNS Tap Box */
+  #cnsPad {
+    width: 100%; padding: 14px 10px; border-radius: 12px;
+    border: 1.5px dashed var(--cyan); background: rgba(0,229,255,0.07);
+    text-align: center; cursor: pointer; touch-action: none;
+  }
+  #cnsPad.running { border-style: solid; border-color: var(--neon); background: var(--neon-dim); }
+  #cnsBig { font-size: 32px; font-weight: 900; font-family: monospace; color: var(--cyan); }
+  #cnsPad.running #cnsBig { color: var(--neon); }
+
+  /* Precision Pointer Pad */
+  #touchPad {
+    width: 100%; min-height: 196px; border-radius: 18px;
+    border: 2.5px solid var(--neon);
+    background: radial-gradient(circle at center, rgba(57,255,20,0.12), #0A0E13 74%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; cursor: pointer; position: relative; overflow: hidden;
+    touch-action: none;
+    transition: transform 0.05s ease, border-color 0.14s ease, background 0.14s ease;
+    margin-bottom: 8px; padding: 11px;
+  }
+  #touchPad.pressed { transform: scale(0.985); filter: brightness(1.22); }
+  #touchPad.st-1 { border-color: var(--yellow); background: radial-gradient(circle at center, rgba(255,214,0,0.16), #121008 75%); }
+  #touchPad.st-2 { border-color: var(--orange); background: radial-gradient(circle at center, rgba(255,107,0,0.22), #150C06 75%); }
+  #touchPad.st-3 { border-color: var(--red); background: radial-gradient(circle at center, rgba(255,46,76,0.28), #1A080C 75%); }
+  #touchPad.rest-mode { border-color: var(--cyan); background: radial-gradient(circle at center, rgba(0,229,255,0.15), #071216 75%); }
+  #touchPad.stop-mode { border-color: var(--red); background: var(--red-dim); }
+
+  #stateBanner {
+    font-size: 10.5px; font-weight: 900; letter-spacing: 0.7px; padding: 3px 10px;
+    border-radius: 99px; margin-bottom: 5px; text-transform: uppercase;
+    border: 1px solid var(--neon); color: var(--neon); background: rgba(0,0,0,0.45);
+  }
+  #touchPad.st-1 #stateBanner { border-color: var(--yellow); color: var(--yellow); }
+  #touchPad.st-2 #stateBanner { border-color: var(--orange); color: var(--orange); }
+  #touchPad.st-3 #stateBanner, #touchPad.stop-mode #stateBanner { border-color: var(--red); color: var(--red); }
+  #touchPad.rest-mode #stateBanner { border-color: var(--cyan); color: var(--cyan); }
+
+  #repBig { font-size: 74px; font-weight: 900; line-height: 1; font-family: monospace; color: var(--neon); }
+  #touchPad.st-1 #repBig { color: var(--yellow); }
+  #touchPad.st-2 #repBig { color: var(--orange); }
+  #touchPad.st-3 #repBig, #touchPad.stop-mode #repBig { color: var(--red); }
+  #touchPad.rest-mode #repBig { color: var(--cyan); font-size: 58px; }
+
+  #padHint { font-size: 12px; color: var(--text); font-weight: 800; margin-top: 5px; }
+  #padSub { font-size: 10px; color: var(--muted); margin-top: 3px; font-family: monospace; }
+
+  .btn {
+    width: 100%; padding: 10px 8px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card2); color: var(--text); font-size: 12px; font-weight: 800;
+    cursor: pointer; text-align: center;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn.primary { background: var(--neon); color: #050806; border-color: var(--neon); }
+  .btn.cyan { background: var(--cyan); color: #041014; border-color: var(--cyan); }
+  .btn.orange { background: var(--orange); color: #0B0602; border-color: var(--orange); }
+  .btn.danger { background: var(--red-dim); color: var(--red); border-color: var(--red); }
+  .btn.sm { padding: 7px 5px; font-size: 10.5px; border-radius: 8px; }
+
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row > * { flex: 1; }
+
+  label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
+  input, select {
+    width: 100%; background: #090C10; color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px;
+    font-size: 12px; font-family: inherit; user-select: text;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--neon); }
+
+  .mode-switch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+  .mode-btn {
+    background: var(--card2); border: 1px solid var(--border); color: var(--muted);
+    padding: 7px 3px; border-radius: 8px; font-size: 10px; font-weight: 800;
+    text-align: center; cursor: pointer;
+  }
+  .mode-btn.active { border-color: var(--neon); color: var(--neon); background: var(--neon-dim); }
+
+  #camWrap { display: none; margin-bottom: 8px; position: relative; border-radius: 11px; overflow: hidden; border: 1px solid var(--neon); }
+  #camVideo { width: 100%; max-height: 145px; object-fit: cover; display: block; transform: scaleX(-1); opacity: 0.88; }
+  .depth-bar-bg { height: 7px; background: #141B23; width: 100%; }
+  #depthBarFill { height: 100%; width: 0%; background: var(--neon); transition: width 0.06s linear; }
+  #camOverlay {
+    background: rgba(0,0,0,0.82); padding: 5px 8px; font-size: 10px; font-family: monospace;
+    color: var(--neon); display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+
+  #breathWrap { display: none; margin-bottom: 8px; background: #0B1016; border: 1px solid var(--cyan); border-radius: 10px; padding: 6px 9px; }
+  .breath-meter-bg { height: 8px; background: #15202B; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  #breathFill { height: 100%; width: 0%; background: var(--cyan); transition: width 0.05s linear; }
+
+  .rx-box {
+    border: 1px solid var(--neon); background: linear-gradient(135deg, rgba(57,255,20,0.10), rgba(0,229,255,0.06));
+    border-radius: 12px; padding: 10px; margin-bottom: 8px;
+  }
+  .rx-sets { font-size: 18px; font-weight: 900; font-family: monospace; color: var(--neon); margin: 4px 0; }
+  .rx-why { font-size: 11px; color: #CFE4F5; line-height: 1.4; }
+
+  .log-item {
+    border: 1px solid var(--border); background: var(--card2);
+    border-radius: 10px; padding: 9px; margin-bottom: 6px; font-size: 11px;
+  }
+  .log-head { display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 3px; }
+  .mono { font-family: monospace; }
+
+  .sci-box {
+    font-size: 11px; color: var(--muted); line-height: 1.48;
+    background: #0A0E13; border: 1px solid var(--border); border-radius: 9px; padding: 9px;
+  }
+  .sci-box strong { color: var(--text); }
+  .sci-box code { color: var(--cyan); background: #131C26; padding: 1px 4px; border-radius: 4px; }
+
+  .toast {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: #17212C; border: 1px solid var(--neon); color: var(--text);
+    padding: 9px 14px; border-radius: 10px; font-size: 11.5px; font-weight: 700;
+    z-index: 999; display: none; max-width: 94%; text-align: center;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.7);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">CORE-<span>OS</span> v4.0</div>
+      <div class="sub">BANISTER-KALMAN • CNS TAP • KAPALI DÖNGÜ VBT</div>
+    </div>
+    <div id="envBadge" class="badge">Kontrol...</div>
+  </header>
+
+  <div class="sensor-bar" id="sensorBar"></div>
+
+  <!-- Origin Warning Banner if opened via content:// or file:// -->
+  <div id="originAlert" class="alert-box info" style="display:none;"></div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('train')">ANTRENMAN</div>
+    <div class="tab" onclick="switchTab('adapt')">ADAPTİF MOTOR</div>
+    <div class="tab" onclick="switchTab('logs')">KAYITLAR</div>
+    <div class="tab" onclick="switchTab('setup')">S23 / KURULUM</div>
+  </div>
+
+  <!-- TAB 1: ANTRENMAN -->
+  <div id="tab-train" class="panel active">
+    <!-- Pre-Workout Multi-Channel Readiness & CNS Tap -->
+    <div class="card" style="padding:9px;">
+      <div class="card-title" style="margin-bottom:5px;">
+        <span>GÜNLÜK BİYOLOJİK GİRİŞ &amp; CNS TESTİ</span>
+        <span class="badge ok" id="rxModeBadge">HAZIR</span>
+      </div>
+      <div class="grid3" style="margin-bottom:7px;">
+        <div>
+          <label>Mesai / Uyku</label>
+          <select id="rdFatigue" onchange="recalcTodayRx()">
+            <option value="fresh">Dinç</option>
+            <option value="normal" selected>Normal</option>
+            <option value="heavy">Ağır Mesai</option>
+          </select>
+        </div>
+        <div>
+          <label>NRT / CNS</label>
+          <select id="rdNRT" onchange="recalcTodayRx()">
+            <option value="stable">Stabil</option>
+            <option value="wave" selected>Dalgalı (72s)</option>
+          </select>
+        </div>
+        <div>
+          <label>Sol Başparmak</label>
+          <select id="rdWound" onchange="recalcTodayRx()">
+            <option value="clean">Temiz / Kuru</option>
+            <option value="sensitive" selected>Hassas (İzole)</option>
+            <option value="suspect">Sızıntı (BLOK)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 10s CNS Finger Tap Test (100% Offline Objective Neural Sensor) -->
+      <div id="cnsPad">
+        <div class="row" style="justify-content:space-between; align-items:center;">
+          <div style="text-align:left; flex:2;">
+            <div style="font-size:10.5px; font-weight:900; color:var(--cyan);">10 SN CNS PARMAK HIZ TESTİ (OBJEKTİF SİNİR SİSTEMİ)</div>
+            <div id="cnsSub" style="font-size:10px; color:var(--muted); font-family:monospace;">Başlamak için buraya seri dokun • Baz: -- Hz</div>
+          </div>
+          <div id="cnsBig" style="flex:0.8; text-align:right;">TAP</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert-box" id="safetyBanner">
+      <strong>MEKANİK KİLİT:</strong> Sol ayak sağ bacak üstünde • <strong>Valsalva Yasağı</strong> • Set içi adaptasyon açık (erken yorulursan kalan setler otomatik kısalır, dinlenme uzar).
+    </div>
+
+    <div class="card" style="padding:9px;">
+      <div class="card-title" style="margin-bottom:4px;">
+        <span id="activePlanTitle">Bugünün Kapalı Döngü Reçetesi</span>
+        <span class="mono" id="targetMeta">Teff=22.0 | VL %17</span>
+      </div>
+      <div class="set-pills" id="setPills"></div>
+    </div>
+
+    <!-- Real-Time VBT Fatigue Curve -->
+    <div class="chart-card">
+      <div class="chart-head">
+        <span>CANLI YORGUNLUK EĞRİSİ (EWMA + RİTİM CV + TAHMİN)</span>
+        <span id="chartReadout" style="color:var(--neon);">Baz: -- | CV: %0</span>
+      </div>
+      <canvas id="vlCanvas"></canvas>
+    </div>
+
+    <div class="mode-switch">
+      <div class="mode-btn active" id="mode-touch" onclick="setInputMode('touch')">POINTER</div>
+      <div class="mode-btn" id="mode-cam" onclick="setInputMode('cam')">KAMERA</div>
+      <div class="mode-btn" id="mode-breath" onclick="toggleBreathMic()">NEFES MIC</div>
+      <div class="mode-btn" id="mode-voice" onclick="toggleVoiceCmd()">KOMUT</div>
+    </div>
+
+    <div id="camWrap">
+      <video id="camVideo" playsinline muted></video>
+      <div class="depth-bar-bg"><div id="depthBarFill"></div></div>
+      <canvas id="camCanvas" width="80" height="60" style="display:none;"></canvas>
+      <div id="camOverlay">
+        <span id="camState">Optik Hazır</span>
+        <span id="camMetrics">Derinlik: %0</span>
+        <button class="btn sm" style="width:auto; padding:3px 7px;" onclick="calibrateCam()">KALİBRE ET</button>
+      </div>
+    </div>
+
+    <div id="breathWrap">
+      <div class="row" style="font-size:10px; font-family:monospace; color:var(--cyan);">
+        <span>AKUSTİK NEFES / VALSALVA İZLEYİCİ</span>
+        <span id="breathStatus">Dinleniyor...</span>
+      </div>
+      <div class="breath-meter-bg"><div id="breathFill"></div></div>
+    </div>
+
+    <!-- Precision Pointer Pad -->
+    <div id="touchPad">
+      <div id="stateBanner">TAZE • OPTİMAL HIZ</div>
+      <div id="repBig">0</div>
+      <div id="padHint">BAŞLAMAK İÇİN DOKUN (POINTERDOWN HASSAS ÖLÇÜM)</div>
+      <div id="padSub">Döngü: -- ms | Dip: -- ms | Ritim CV: %0 | Kalan: --</div>
+    </div>
+
+    <div class="grid4" style="margin-bottom:8px;">
+      <div class="stat">
+        <div class="val neon" id="statTarget">--</div>
+        <div class="lbl">Set Hedef</div>
+      </div>
+      <div class="stat">
+        <div class="val neon" id="statTrendVL">%0</div>
+        <div class="lbl">Eğri VL</div>
+      </div>
+      <div class="stat">
+        <div class="val cyan" id="statPred">--</div>
+        <div class="lbl">Tahmin eRIR</div>
+      </div>
+      <div class="stat">
+        <div class="val" id="statTotal">0</div>
+        <div class="lbl">Toplam</div>
+      </div>
+    </div>
+
+    <div class="card" id="restCard" style="display:none;">
+      <div class="card-title">
+        <span>GERÇEK SÜRE TAKİPLİ DİNLENME (60–210 SN)</span>
+        <span class="mono" id="restReason" style="color:var(--cyan);">Standart</span>
+      </div>
+      <div class="grid4" style="margin-bottom:6px;">
+        <button class="btn sm" onclick="setRestDuration(90)">90 sn</button>
+        <button class="btn sm" onclick="setRestDuration(120)">120 sn</button>
+        <button class="btn sm" onclick="setRestDuration(150)">150 sn</button>
+        <button class="btn sm" onclick="setRestDuration(180)">180 sn</button>
+      </div>
+      <div class="row">
+        <button class="btn sm" onclick="adjustRest(-15)">-15 sn</button>
+        <button class="btn sm" onclick="adjustRest(30)">+30 sn</button>
+        <button class="btn sm primary" onclick="skipRest()">BİTİR (GERÇEK SÜRE KAYDOLUR)</button>
+      </div>
+    </div>
+
+    <div class="row" style="margin-bottom:7px;">
+      <button class="btn primary" id="btnFinishSet" onclick="finishSet()">SETİ BİTİR &amp; DİNLEN</button>
+      <button class="btn sm" style="max-width:84px;" onclick="undoRep()">-1 GERİ</button>
+    </div>
+    <div class="row">
+      <button class="btn orange" onclick="openSaveModal()">ANTRENMANI BİTİR &amp; YARINI HESAPLA</button>
+      <button class="btn danger" onclick="triggerStopLoss()">STOP-LOSS</button>
+    </div>
+  </div>
+
+  <!-- TAB 2: ADAPTİF MOTOR (BANISTER-KALMAN) -->
+  <div id="tab-adapt" class="panel">
+    <div class="rx-box">
+      <div class="card-title" style="color:var(--neon); margin-bottom:2px;">
+        <span>OTOMATİK SONRAKİ GÜN REÇETESİ (KAPALI DÖNGÜ)</span>
+        <span class="badge ok" id="nextModePill">AKTİF</span>
+      </div>
+      <div class="rx-sets" id="nextSetsText">[11 - 13 - 12 - 11]</div>
+      <div class="mono" style="font-size:11px; color:var(--cyan); margin-bottom:5px;" id="nextMetaText">Dinlenme: 120 sn • VL Eşik: %17 • 5+1 Seri: 0/5</div>
+      <div class="rx-why" id="nextReasonText">İlk antrenmanını tamamladığında sistem gerçek tekrar, hız kaybı, setler arası düşüş ve dinlenme verilerini işleyip yarını otomatik revize edecek.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>BANISTER FİTNESS–YORGUNLUK &amp; KALMAN DURUM VEKTÖRÜ</span></div>
+      <div class="grid3" style="margin-bottom:7px;">
+        <div class="stat">
+          <div class="val neon" id="mTeff">22.0</div>
+          <div class="lbl">Kalman T_eff</div>
+        </div>
+        <div class="stat">
+          <div class="val cyan" id="mCTL">42.0</div>
+          <div class="lbl">Fitness (CTL 28g)</div>
+        </div>
+        <div class="stat">
+          <div class="val orange" id="mATL">38.0</div>
+          <div class="lbl">Yorgunluk (ATL 6g)</div>
+        </div>
+      </div>
+      <div class="grid3">
+        <div class="stat">
+          <div class="val" id="mTSB">+4.0</div>
+          <div class="lbl">Form (TSB = F-A)</div>
+        </div>
+        <div class="stat">
+          <div class="val purple" id="mCNS">-- Hz</div>
+          <div class="lbl">CNS Baz Hızı</div>
+        </div>
+        <div class="stat">
+          <div class="val" id="mRestBase">120s</div>
+          <div class="lbl">Baz Dinlenme</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>DİNLENME GÜNÜ SİMÜLASYONU / MANUEL KONTROL</span></div>
+      <div class="row" style="margin-bottom:7px;">
+        <button class="btn sm cyan" onclick="logRestDay()">+1 DİNLENME GÜNÜ İŞLE (ATL DÜŞÜR)</button>
+        <button class="btn sm" onclick="resetEngine()">MOTORU SIFIRLA (T=22)</button>
+      </div>
+      <div class="sci-box">
+        <strong>Neden Tek Kötü Günde Program Çökmez?</strong><br>
+        <code>T_eff</code> (Kalman Kazancı <code>K=0.35</code>) yalnızca tutarlı hız/tekrar değişimlerinde güncellenir. <code>ATL</code> (6 gün yarı ömür) ağır mesai veya yüksek VL sonrası hızla yükselip yarının hacmini keser; 1 dinlenme günü eklendiğinde <code>ATL</code> hızla düşer, <code>CTL</code> (28 gün) korunur ve <strong>Süperkompansasyon (Pozitif TSB)</strong> otomatik pik gün açar.
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: KAYITLAR -->
+  <div id="tab-logs" class="panel">
+    <div class="card">
+      <div class="card-title"><span>SOHBETE KOPYALA &amp; JSON TRANSFER</span></div>
+      <div class="row" style="margin-bottom:7px;">
+        <button class="btn primary" onclick="copyLastSummary()">SON SEANSI SOHBETE KOPYALA</button>
+      </div>
+      <div class="row">
+        <button class="btn sm" onclick="exportJSON()">JSON YEDEK İNDİR</button>
+        <button class="btn sm" onclick="document.getElementById('importFile').click()">JSON YEDEK YÜKLE</button>
+        <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>GEÇMİŞ SEANSLAR</span><span class="mono" id="logCount">0 kayıt</span></div>
+      <div id="logList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: S23 KURULUM & AYAR -->
+  <div id="tab-setup" class="panel">
+    <div class="card">
+      <div class="card-title"><span>CHROME KAMERA ENGELİ — KESİN ÇÖZÜM (S23)</span><span class="badge cyn" id="protoTag">...</span></div>
+      <div class="sci-box" style="margin-bottom:8px;">
+        <strong>Neden Chrome Ayarlarında Kamera Açıkken İzin Alınamadı?</strong><br>
+        İndirilen HTML dosyasını <em>Dosyalarım</em>'dan açınca Android dosyayı <code>content://</code> protokolüyle iletir. Chromium güvenlik çekirdeği <code>content://</code> ve <code>file://</code> adreslerinde <code>navigator.mediaDevices</code> nesnesini tamamen gizler — hiçbir standart Android tarayıcısı (Chrome/Brave/Firefox) bunu ayarlarla aşamaz.<br><br>
+        <strong>%100 Çevrimdışı &amp; Tam Sensör Çözümü (<code>http://localhost</code>):</strong><br>
+        1. <strong>En Kolay (Play Store):</strong> <em>Acode</em> veya <em>Simple HTTP Server</em> kur → <code>Download</code> klasörünü seç → Chrome'da <code>http://localhost:8080/Core-OS_v4_S23.html</code> aç.<br>
+        2. <strong>En Temiz (Termux — Sıfır Reklam):</strong> Termux'ta <code>cd /sdcard/Download &amp;&amp; python -m http.server 8080</code> çalıştır → Chrome'da <code>http://localhost:8080/Core-OS_v4_S23.html</code> aç (MacroDroid kısayoluyla tek tık başlatılabilir).<br>
+        3. <strong>Sıfır Uygulama (GitHub Pages):</strong> Dosyayı GitHub repo'na <code>index.html</code> olarak yükle → <code>https://...github.io</code> adresini Chrome'da açıp <strong>Ana Ekrana Ekle</strong> de.
+      </div>
+      <button class="btn sm cyan" onclick="diagnoseCamera()">KAMERA VE MİKROFONU CANLI TEST ET</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>SİSTEM AYARLARI</span></div>
+      <div class="grid2" style="margin-bottom:7px;">
+        <div>
+          <label>Başlangıç / Manuel T_eff</label>
+          <input type="number" id="inT" step="0.5" min="6" max="150" value="22">
+        </div>
+        <div>
+          <label>Baz %VL Eşiği</label>
+          <input type="number" id="inVL" min="10" max="35" value="20">
+        </div>
+      </div>
+      <div class="grid2" style="margin-bottom:7px;">
+        <div>
+          <label>Çift Dokunma Kilidi (ms)</label>
+          <input type="number" id="inDebounce" min="300" max="1200" step="50" value="520">
+        </div>
+        <div>
+          <label>NRT Gün</label>
+          <input type="number" id="inNRT" min="1" max="180" value="3">
+        </div>
+      </div>
+      <div class="grid2" style="margin-bottom:7px;">
+        <div>
+          <label>Sesli Koçluk (TTS)</label>
+          <select id="inTTS">
+            <option value="on">Açık (Türkçe Koç + Bip)</option>
+            <option value="beep">Sadece Bip</option>
+            <option value="off">Sessiz</option>
+          </select>
+        </div>
+        <div>
+          <label>Haptik Titreşim</label>
+          <select id="inVib">
+            <option value="on">Açık</option>
+            <option value="off">Kapalı</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn primary" onclick="saveSettings()">AYARLARI KAYDET</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>S23 ZEMİN EĞİMİ &amp; DONANIM TESTİ</span></div>
+      <div class="stat" style="margin-bottom:7px;">
+        <div class="val" id="tiltVal">--°</div>
+        <div class="lbl">Zemin Eğimi (0° = Düz Zemin)</div>
+      </div>
+      <div class="row">
+        <button class="btn sm" onclick="testAudio()">SES + TİTREŞİM TESTİ</button>
+        <button class="btn sm" onclick="enableSensors()">JİROSKOP + WAKELOCK AÇ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SAVE MODAL -->
+<div id="saveModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:900; padding:14px; overflow:auto;">
+  <div class="card" style="max-width:460px; margin:20px auto; border-color:var(--neon);">
+    <div class="card-title"><span>SEANS KAYIT VE YARININ HESABI</span></div>
+    <div id="saveSummaryText" class="mono" style="font-size:11px; margin-bottom:8px; color:var(--neon); line-height:1.45;"></div>
+    <div class="grid2" style="margin-bottom:7px;">
+      <div>
+        <label>Sol Başparmak Yara</label>
+        <select id="mWound">
+          <option value="Temiz / Kuru">Temiz / Kuru (Sorunsuz)</option>
+          <option value="Hafif Gerilme">Hafif Gerilme Oldu</option>
+          <option value="Kızarıklık / Sızıntı">Kızarıklık / Sızıntı (DUR!)</option>
+        </select>
+      </div>
+      <div>
+        <label>Hissedilen Yedek (RIR)</label>
+        <select id="mRIR">
+          <option value="3">RIR 3+ (Rahat)</option>
+          <option value="2" selected>RIR 2 (Kontrollü)</option>
+          <option value="1">RIR 1 (Zorlayıcı)</option>
+          <option value="0">RIR 0 (Tükeniş)</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid2" style="margin-bottom:7px;">
+      <div>
+        <label>Son Tartı (kg — opsiyonel)</label>
+        <input type="text" id="mWeight" placeholder="örn. 85.8">
+      </div>
+      <div>
+        <label>NRT Gün</label>
+        <input type="number" id="mNRT" value="3">
+      </div>
+    </div>
+    <div style="margin-bottom:9px;">
+      <label>Not (Mesai, yorgunluk, form)</label>
+      <input type="text" id="mNote" placeholder="örn. Eğri stabil, nefes düzenli">
+    </div>
+    <div class="row">
+      <button class="btn primary" onclick="confirmSaveSession()">KAYDET, YARINI HESAPLA &amp; KOPYALA</button>
+      <button class="btn" onclick="document.getElementById('saveModal').style.display='none'">İPTAL</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'core_os_v4_state';
+
+const DEFAULT_STATE = {
+  tEff: 22.0,
+  baseVL: 20,
+  ctl: 42.0,
+  atl: 38.0,
+  restBase: 120,
+  cnsBaseHz: null,
+  lastCnsHz: null,
+  lastCnsCV: null,
+  streak: 0,
+  lastSessionDate: null,
+  debounceMs: 520,
+  nrtDay: 3,
+  ttsMode: 'on',
+  vibMode: 'on',
+  readiness: { fatigue: 'normal', nrt: 'wave', wound: 'sensitive' },
+  nextRx: null,
+  logs: []
+};
+
+let state = loadState();
+let todayRx = { mode: 'SUBMAKSİMAL ADAPTASYON', sets: [11, 13, 12, 11], rest: 120, vl: 17, reason: '' };
+let workoutBlocked = false;
+
+let inputMode = 'touch';
+let voiceActive = false;
+let recognition = null;
+let wakeLock = null;
+let audioCtx = null;
+
+// CNS 10-second Tap Test State
+let cns = { running: false, taps: [], timer: null, leftMs: 10000 };
+
+// Live Session State
+let session = createEmptySession();
+let activeDownTime = null;
+
+// Camera VBT State
+let camStream = null;
+let camTimer = null;
+let camCalibBase = null;
+let camIsDown = false;
+
+// Acoustic Breath Monitor
+let micStream = null;
+let breathTimer = null;
+let breathActive = false;
+
+function createEmptySession() {
+  return {
+    setIndex: 0,
+    liveTargets: [],
+    completedSets: [],
+    actualRests: [],
+    restStartTs: null,
+    currentReps: 0,
+    downTimes: [],
+    cycleIntervals: [],
+    dwellTimes: [],
+    tBest: null,
+    lastCycleMs: 0,
+    lastDwellMs: 0,
+    tempoCV: 0,
+    rawVLList: [],
+    ewmaVLList: [],
+    ewmaVL: 0,
+    slope: 0,
+    predLeft: null,
+    consecOver: 0,
+    consecClean: 0,
+    fatigueState: 0,
+    peakState: 0,
+    lastSpokenState: 0,
+    resting: false,
+    restLeft: 0,
+    restTotal: 120,
+    restTimer: null,
+    lastTapTime: 0,
+    stopLoss: false,
+    firstSetReps: null
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    const p = JSON.parse(raw);
+    return {
+      ...DEFAULT_STATE,
+      ...p,
+      readiness: { ...DEFAULT_STATE.readiness, ...(p.readiness || {}) }
+    };
+  } catch (e) {
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+}
+
+function persistState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => { el.style.display = 'none'; }, 3100);
+}
+
+// --- AUTOMATIC CALENDAR DECAY (BANISTER TIME ELAPSED) ---
+function applyCalendarDecay() {
+  if (!state.lastSessionDate) return;
+  const last = new Date(state.lastSessionDate + 'T00:00:00');
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const now = new Date(todayStr + 'T00:00:00');
+  const diffDays = Math.floor((now - last) / 86400000);
+  // If more than 1 full day passed since last session, decay rest days between
+  const missedRestDays = Math.max(0, diffDays - 1);
+  if (missedRestDays > 0) {
+    for (let i = 0; i < Math.min(30, missedRestDays); i++) {
+      state.ctl += (0 - state.ctl) * (1 - Math.exp(-1 / 28));
+      state.atl += (0 - state.atl) * (1 - Math.exp(-1 / 6));
+    }
+    state.streak = 0;
+    state.lastSessionDate = todayStr; // avoid double decay on reload
+    persistState();
+  }
+}
+
+// --- BANISTER-KALMAN PRESCRIPTION SOLVER ---
+function computePrescription(opts) {
+  const { fatigue, nrt, wound } = opts || state.readiness;
+  const tsb = Number((state.ctl - state.atl).toFixed(1));
+  let cnsDrop = 0;
+  if (state.lastCnsHz && state.cnsBaseHz) {
+    cnsDrop = Number((((state.cnsBaseHz - state.lastCnsHz) / state.cnsBaseHz) * 100).toFixed(1));
+  }
+
+  if (wound === 'suspect') {
+    return {
+      mode: 'BLOKLU • YARA KORUMA',
+      sets: [], rest: 0, vl: 14, tsb, cnsDrop,
+      reason: 'Sol başparmakta sızıntı/kızarıklık seçildi. Doku bütünlüğü için şınav kilitlendi.'
+    };
+  }
+  if (state.streak >= 5) {
+    return {
+      mode: 'ZORUNLU TOPARLANMA (5+1)',
+      sets: [], rest: 0, vl: 15, tsb, cnsDrop,
+      reason: '5 ardışık antrenman tamamlandı. Süperkompansasyon ve tendon onarımı için bugün dinlenme günü.'
+    };
+  }
+
+  let mult = 1.0;
+  let vlCut = state.baseVL;
+  let nSets = 5;
+  let mode = 'OPTİMAL PROGRESYON';
+  let reasons = [];
+
+  if (tsb < -10 || cnsDrop > 8.0) {
+    mult = 0.72; vlCut = Math.min(vlCut, 14); nSets = 4;
+    mode = 'HAFİF HIZ / DELOAD';
+    reasons.push(`Yüksek akut yük (TSB ${tsb}, CNS düşüşü %${cnsDrop}) -> hacim -%28, VL %14.`);
+  } else if (tsb < -4 || cnsDrop > 4.5 || fatigue === 'heavy') {
+    mult = 0.84; vlCut = Math.min(vlCut, 16); nSets = 4;
+    mode = 'KONTROLLÜ KORUMA';
+    reasons.push(`Orta yorgunluk/mesai baskısı -> 4 set, hacim -%16, VL %${vlCut}.`);
+  } else if (tsb > 4 && cnsDrop <= 2.0 && nrt === 'stable' && wound === 'clean') {
+    mult = 1.08; vlCut = Math.min(22, state.baseVL); nSets = 5;
+    mode = 'YÜKSEK KAPASİTE / PİK';
+    reasons.push(`Pozitif Form (TSB +${tsb}) + taze CNS -> +%8 progresif artış.`);
+  } else if (nrt === 'wave' || wound === 'sensitive') {
+    mult = 0.90; vlCut = Math.min(vlCut, 17); nSets = 4;
+    mode = 'SUBMAKSİMAL ADAPTASYON';
+    reasons.push(`NRT/yara koruma penceresi -> 4 kontrollü set, VL %${vlCut} tavan.`);
+  } else {
+    reasons.push(`Dengeli Banister eğrisi (TSB ${tsb >= 0 ? '+' : ''}${tsb}) -> standart 5 set.`);
+  }
+
+  if (fatigue === 'heavy' && mult > 0.80) mult -= 0.08;
+  if (fatigue === 'fresh' && nrt === 'stable' && tsb >= 0) mult += 0.04;
+
+  const ratios = [0.56, 0.65, 0.61, 0.55, 0.50].slice(0, nSets);
+  const sets = ratios.map(r => Math.max(4, Math.round(state.tEff * r * mult)));
+  const rest = Math.min(210, Math.max(60, Math.round(state.restBase + (tsb < -5 ? 15 : 0))));
+
+  return {
+    mode, sets, rest, vl: Math.round(vlCut), tsb, cnsDrop,
+    reason: reasons.join(' ')
+  };
+}
+
+function recalcTodayRx() {
+  state.readiness = {
+    fatigue: document.getElementById('rdFatigue').value,
+    nrt: document.getElementById('rdNRT').value,
+    wound: document.getElementById('rdWound').value
+  };
+  persistState();
+
+  workoutBlocked = (state.readiness.wound === 'suspect');
+  todayRx = computePrescription(state.readiness);
+
+  // Sync liveTargets if session hasn't started yet
+  if (session.completedSets.length === 0 && session.currentReps === 0) {
+    session.liveTargets = [...todayRx.sets];
+  }
+
+  const badge = document.getElementById('rxModeBadge');
+  badge.textContent = todayRx.mode;
+  badge.className = 'badge ' + (workoutBlocked ? 'err' : (todayRx.sets.length === 0 ? 'cyn' : (todayRx.vl <= 16 ? 'warn' : 'ok')));
+
+  const banner = document.getElementById('safetyBanner');
+  if (workoutBlocked) {
+    banner.className = 'alert-box blocked';
+    banner.innerHTML = '<strong>ANTRENMAN KİLİTLENDİ:</strong> Yarada sızıntı/kızarıklık seçili. Şınav durduruldu; pansumanı kontrol et.';
+  } else {
+    banner.className = 'alert-box';
+    banner.innerHTML = `<strong>AKTİF REÇETE:</strong> ${todayRx.reason} • Sol ayak sağ bacak üstünde, <strong>Valsalva yasağı</strong>.`;
+  }
+
+  renderAdaptTab();
+  updateTrainUI();
+  drawFatigueChart();
+}
+
+// --- 10-SECOND CNS FINGER TAP TEST ---
+function bindCNSPad() {
+  const pad = document.getElementById('cnsPad');
+  pad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    initAudio();
+    const now = performance.now();
+
+    if (!cns.running) {
+      cns.running = true;
+      cns.taps = [now];
+      cns.leftMs = 10000;
+      pad.classList.add('running');
+      beep(920, 0.06);
+      vibrate(25);
+      document.getElementById('cnsBig').textContent = '10.0s';
+      document.getElementById('cnsSub').textContent = 'SERİ DOKUN! 10 saniye boyunca maksimum hız...';
+
+      const startTs = now;
+      clearInterval(cns.timer);
+      cns.timer = setInterval(() => {
+        const rem = Math.max(0, 10000 - (performance.now() - startTs));
+        document.getElementById('cnsBig').textContent = (rem / 1000).toFixed(1) + 's';
+        if (rem <= 0) finishCNSTest();
+      }, 80);
+    } else {
+      cns.taps.push(now);
+      if (cns.taps.length % 5 === 0) beep(760, 0.025, 'sine', 0.12);
+    }
+  }, { passive: false });
+}
+
+function finishCNSTest() {
+  clearInterval(cns.timer);
+  cns.running = false;
+  const pad = document.getElementById('cnsPad');
+  pad.classList.remove('running');
+
+  const count = cns.taps.length;
+  const hz = Number((count / 10.0).toFixed(2));
+  let cv = 0;
+  if (cns.taps.length >= 4) {
+    const ints = [];
+    for (let i = 1; i < cns.taps.length; i++) ints.push(cns.taps[i] - cns.taps[i - 1]);
+    const mean = ints.reduce((a, b) => a + b, 0) / ints.length;
+    const sd = Math.sqrt(ints.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / ints.length);
+    cv = mean > 0 ? Math.round((sd / mean) * 100) : 0;
+  }
+
+  state.lastCnsHz = hz;
+  state.lastCnsCV = cv;
+  if (state.cnsBaseHz === null) state.cnsBaseHz = hz;
+  else state.cnsBaseHz = Number((0.85 * state.cnsBaseHz + 0.15 * hz).toFixed(2));
+  persistState();
+
+  const drop = Number((((state.cnsBaseHz - hz) / state.cnsBaseHz) * 100).toFixed(1));
+  document.getElementById('cnsBig').textContent = hz + ' Hz';
+  document.getElementById('cnsSub').textContent = `${count} dokunuş • Ritim CV: %${cv} • Baz: ${state.cnsBaseHz} Hz (${drop > 0 ? '-' + drop + '%' : '+' + Math.abs(drop) + '%'})`;
+
+  beep(1200, 0.14, 'triangle', 0.3);
+  vibrate([60, 40, 80]);
+  speak(`Sinir sistemi hızı saniyede ${hz} vuruş.`, true);
+  toast(`CNS testi işlendi (${hz} Hz). Bugünün reçetesi güncellendi.`);
+  recalcTodayRx();
+}
+
+// --- AUDIO & HAPTICS ---
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function beep(freq = 880, dur = 0.07, type = 'sine', vol = 0.25) {
+  if (state.ttsMode === 'off') return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function speak(text, priority = false) {
+  if (state.ttsMode !== 'on' || !('speechSynthesis' in window)) return;
+  try {
+    if (priority) window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'tr-TR'; u.rate = 1.15; u.pitch = 1.0;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function vibrate(pattern) {
+  if (state.vibMode !== 'on' || !('vibrate' in navigator)) return;
+  try { navigator.vibrate(pattern); } catch (e) {}
+}
+
+function testAudio() {
+  beep(960, 0.12); vibrate([60, 40, 100]);
+  speak('Core O S versiyon dört kapalı döngü motoru hazır.', true);
+  toast('Ses ve titreşim testi aktif.');
+}
+
+// --- PRECISION POINTER PAD ---
+function bindPrecisionPad() {
+  const pad = document.getElementById('touchPad');
+  pad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    initAudio();
+    if (workoutBlocked) { toast('Yara kilidi aktif.'); return; }
+    if (session.stopLoss) { toast('Stop-Loss aktif. Seansı kaydet.'); return; }
+    if (session.resting) { toast('Dinlenme sürüyor.'); return; }
+    if (!session.liveTargets.length) { toast('Bugün dinlenme günü.'); return; }
+
+    const now = performance.now();
+    if (now - session.lastTapTime < state.debounceMs) return;
+    session.lastTapTime = now;
+    activeDownTime = now;
+    pad.classList.add('pressed');
+    registerRepAt(now);
+  }, { passive: false });
+
+  const endPress = () => {
+    pad.classList.remove('pressed');
+    if (activeDownTime !== null) {
+      const dwell = Math.round(performance.now() - activeDownTime);
+      activeDownTime = null;
+      session.lastDwellMs = dwell;
+      session.dwellTimes.push(dwell);
+      if (dwell > 480 && !session.resting && !session.stopLoss) {
+        toast(`Dipte bekleme (${dwell} ms) — akıcı itiş yap.`);
+      }
+      updateTrainUI();
+    }
+  };
+  pad.addEventListener('pointerup', endPress);
+  pad.addEventListener('pointercancel', endPress);
+}
+
+// --- VBT + ASYMMETRIC EWMA + TEMPO CV + 4-STATE HYSTERESIS ---
+function registerRepAt(timestampMs) {
+  session.currentReps++;
+  session.downTimes.push(timestampMs);
+
+  const target = session.liveTargets[session.setIndex] || 10;
+  const vlLimit = todayRx.vl || 18;
+  const idx = session.currentReps;
+
+  if (idx >= 2) {
+    const dt = Math.round(session.downTimes[idx - 1] - session.downTimes[idx - 2]);
+    session.lastCycleMs = dt;
+    session.cycleIntervals.push(dt);
+
+    if (idx <= 4) {
+      if (session.tBest === null || dt < session.tBest) session.tBest = dt;
+    }
+
+    // Rhythm variability CV% (form stability sensor)
+    if (session.cycleIntervals.length >= 3) {
+      const arr = session.cycleIntervals.slice(-6);
+      const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+      const sd = Math.sqrt(arr.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / arr.length);
+      session.tempoCV = mean > 0 ? Math.round((sd / mean) * 100) : 0;
+    }
+
+    const isPause = session.tBest && dt > session.tBest * 2.6;
+    const effDt = isPause ? session.tBest * 2.2 : dt;
+    const rawVL = session.tBest ? Math.max(0, (1 - (session.tBest / effDt)) * 100) : 0;
+
+    if (idx === 2) session.ewmaVL = rawVL;
+    else {
+      const alpha = rawVL >= session.ewmaVL ? 0.45 : 0.22;
+      session.ewmaVL = alpha * rawVL + (1 - alpha) * session.ewmaVL;
+    }
+
+    session.rawVLList.push(Number(rawVL.toFixed(1)));
+    session.ewmaVLList.push(Number(session.ewmaVL.toFixed(1)));
+
+    // Linear slope over last 4 points
+    const win = session.ewmaVLList.slice(-4);
+    let slope = 0;
+    if (win.length >= 2) {
+      const n = win.length, mx = (n - 1) / 2;
+      const my = win.reduce((a, b) => a + b, 0) / n;
+      let num = 0, den = 0;
+      for (let i = 0; i < n; i++) { num += (i - mx) * (win[i] - my); den += (i - mx) * (i - mx); }
+      slope = den > 0 ? num / den : 0;
+    }
+    session.slope = Number(slope.toFixed(2));
+
+    if (session.ewmaVL >= vlLimit) session.predLeft = 0;
+    else if (slope > 0.7) session.predLeft = Math.max(1, Math.min(12, Math.round((vlLimit - session.ewmaVL) / slope)));
+    else session.predLeft = null;
+
+    if (rawVL >= vlLimit) { session.consecOver++; session.consecClean = 0; }
+    else {
+      session.consecOver = 0;
+      if (rawVL < vlLimit * 0.50) session.consecClean++;
+      else session.consecClean = 0;
+    }
+
+    // 4-State Ratcheting Hysteresis
+    if (session.fatigueState !== 3) {
+      if (idx >= 5 && (
+        session.ewmaVL >= vlLimit + 6 ||
+        session.consecOver >= 3 ||
+        (session.ewmaVL >= vlLimit && session.consecOver >= 2 && slope >= 4.5)
+      )) {
+        session.fatigueState = 3;
+      } else if (idx >= 4 && (session.ewmaVL >= vlLimit * 0.90 || session.consecOver >= 2)) {
+        session.fatigueState = Math.max(session.fatigueState, 2);
+      } else if (idx >= 3 && (session.ewmaVL >= vlLimit * 0.55 || rawVL >= vlLimit * 0.85 || (session.predLeft !== null && session.predLeft <= 2))) {
+        session.fatigueState = Math.max(session.fatigueState, 1);
+      } else {
+        if (session.peakState >= 2) session.fatigueState = session.consecClean >= 2 ? 1 : Math.max(1, session.fatigueState);
+        else if (session.peakState === 1 && session.consecClean < 2) session.fatigueState = 1;
+        else session.fatigueState = 0;
+      }
+    }
+    session.peakState = Math.max(session.peakState, session.fatigueState);
+  }
+
+  // Audio + Haptic
+  if (session.fatigueState === 3) {
+    beep(330, 0.18, 'sawtooth', 0.35); vibrate([120, 60, 120, 60, 160]);
+    if (session.lastSpokenState < 3) { session.lastSpokenState = 3; speak('Yorgunluk kilidi. Seti bitir!', true); }
+    else speak(idx + ', bırak!', true);
+  } else if (session.fatigueState === 2) {
+    beep(520, 0.12, 'triangle', 0.30); vibrate([70, 45, 70]);
+    if (session.lastSpokenState < 2) { session.lastSpokenState = 2; speak(idx + '. Eşikte, son bir tekrar veya bitir.', true); }
+    else speak(String(idx), true);
+  } else if (session.fatigueState === 1) {
+    beep(700, 0.08); vibrate(40);
+    if (session.lastSpokenState < 1) {
+      session.lastSpokenState = 1;
+      speak(idx + '. Hız düşüyor' + (session.predLeft !== null ? `, tahmini ${session.predLeft} tekrar` : ''), true);
+    } else speak(String(idx), true);
+  } else if (idx === target) {
+    beep(1240, 0.18, 'triangle', 0.35); vibrate([90, 50, 130]);
+    speak(idx + '. Hedef tamam, seti bitir.', true);
+  } else {
+    beep(880, 0.06); vibrate(28);
+    if (idx === 1) speak('1, nefes ver', true);
+    else if (idx % 5 === 0) speak(idx + ', nefes', true);
+    else speak(String(idx), true);
+  }
+
+  updateTrainUI();
+  drawFatigueChart();
+}
+
+function undoRep() {
+  if (session.resting || session.currentReps <= 0) return;
+  const kept = session.downTimes.slice(0, -1);
+  const keep = {
+    completedSets: session.completedSets, setIndex: session.setIndex,
+    liveTargets: session.liveTargets, actualRests: session.actualRests, firstSetReps: session.firstSetReps
+  };
+  session = createEmptySession();
+  Object.assign(session, keep);
+  const pT = state.ttsMode, pV = state.vibMode;
+  state.ttsMode = 'off'; state.vibMode = 'off';
+  kept.forEach(ts => registerRepAt(ts));
+  state.ttsMode = pT; state.vibMode = pV;
+  updateTrainUI(); drawFatigueChart();
+}
+
+// --- INTRA-SESSION LIVE ADAPTATION ON SET FINISH ---
+function finishSet() {
+  initAudio();
+  if (!session.liveTargets.length) return;
+  if (session.resting) { skipRest(); return; }
+  if (session.currentReps === 0) { toast('Önce en az 1 tekrar say.'); return; }
+
+  const repsDone = session.currentReps;
+  const tgt = session.liveTargets[session.setIndex] || repsDone;
+  const endVL = Math.round(session.ewmaVL);
+  const peakSt = session.peakState;
+  const bestMs = session.tBest || 0;
+  const cv = session.tempoCV;
+
+  if (session.firstSetReps === null) session.firstSetReps = repsDone;
+
+  session.completedSets.push({ reps: repsDone, target: tgt, endVL, peakState: peakSt, tBest: bestMs, cv });
+
+  // INTRA-SESSION CLOSED-LOOP ADJUSTMENT FOR REMAINING SETS
+  let nextRest = todayRx.rest || 120;
+  let restReason = 'Standart';
+  const nextIdx = session.setIndex + 1;
+
+  if (nextIdx < session.liveTargets.length) {
+    if (peakSt >= 3 || (repsDone < tgt - 2)) {
+      // Early fatigue -> protect CNS, trim remaining sets by -15%, widen rest +30s
+      for (let i = nextIdx; i < session.liveTargets.length; i++) {
+        session.liveTargets[i] = Math.max(4, Math.round(session.liveTargets[i] * 0.85));
+      }
+      nextRest = Math.min(210, nextRest + 30);
+      restReason = 'Erken Yorgunluk: Kalan -%15, +30sn';
+      toast('Set içi adaptasyon: Kalan hedefler -%15 kısaltıldı, dinlenme +30 sn.');
+    } else if (peakSt === 0 && endVL <= 10 && repsDone >= tgt && state.readiness.wound !== 'sensitive') {
+      // Very fresh -> bump next set +1 and trim rest -15s
+      session.liveTargets[nextIdx] = session.liveTargets[nextIdx] + 1;
+      nextRest = Math.max(75, nextRest - 15);
+      restReason = 'Taze Performans: Sonraki +1, -15sn';
+    } else if (peakSt === 2) {
+      nextRest = Math.min(210, nextRest + 15);
+      restReason = 'Turuncu Eşik: +15sn';
+    }
+  }
+
+  // Advance to next set
+  const carry = {
+    completedSets: session.completedSets,
+    liveTargets: session.liveTargets,
+    actualRests: session.actualRests,
+    firstSetReps: session.firstSetReps,
+    setIndex: nextIdx
+  };
+  session = createEmptySession();
+  Object.assign(session, carry);
+
+  if (session.setIndex >= session.liveTargets.length) {
+    vibrate([120, 80, 120, 80, 200]);
+    speak('Tüm setler bitti. Yara kontrolü yap ve yarının programını hesaplat.', true);
+    updateTrainUI(); drawFatigueChart(); openSaveModal();
+    return;
+  }
+
+  document.getElementById('restReason').textContent = restReason;
+  startRest(nextRest);
+}
+
+function startRest(seconds) {
+  session.resting = true;
+  session.restTotal = seconds;
+  session.restLeft = seconds;
+  session.restStartTs = performance.now();
+  document.getElementById('restCard').style.display = 'block';
+  document.getElementById('btnFinishSet').textContent = 'DİNLENMEYİ BİTİR';
+  speak('Set bitti. ' + seconds + ' saniye dinlenme.', true);
+
+  clearInterval(session.restTimer);
+  session.restTimer = setInterval(() => {
+    session.restLeft--;
+    if (session.restLeft === 10) { beep(740, 0.1); speak('Son on saniye, pozisyon al.', true); }
+    else if (session.restLeft <= 3 && session.restLeft > 0) { beep(900, 0.08); vibrate(35); speak(String(session.restLeft), true); }
+    else if (session.restLeft <= 0) {
+      skipRest();
+      beep(1320, 0.22, 'triangle', 0.35); vibrate([150, 70, 150]);
+      speak('Dinlenme bitti. Sol ayak üstte, başla!', true);
+      return;
+    }
+    updateTrainUI();
+  }, 1000);
+  updateTrainUI(); drawFatigueChart();
+}
+
+function setRestDuration(sec) {
+  if (!session.resting) return;
+  const elapsed = Math.round((performance.now() - session.restStartTs) / 1000);
+  session.restTotal = sec;
+  session.restLeft = Math.max(5, sec - elapsed);
+  updateTrainUI();
+}
+function adjustRest(delta) {
+  if (!session.resting) return;
+  session.restLeft = Math.max(5, Math.min(210, session.restLeft + delta));
+  updateTrainUI();
+}
+function skipRest() {
+  if (session.resting && session.restStartTs) {
+    const actualSec = Math.max(10, Math.round((performance.now() - session.restStartTs) / 1000));
+    session.actualRests.push(actualSec);
+  }
+  clearInterval(session.restTimer);
+  session.resting = false; session.restLeft = 0; session.restStartTs = null;
+  document.getElementById('restCard').style.display = 'none';
+  document.getElementById('btnFinishSet').textContent = 'SETİ BİTİR & DİNLEN';
+  updateTrainUI();
+}
+
+function triggerStopLoss() {
+  clearInterval(session.restTimer);
+  session.resting = false; session.stopLoss = true;
+  if (session.currentReps > 0) {
+    session.completedSets.push({ reps: session.currentReps, target: 0, endVL: Math.round(session.ewmaVL), peakState: session.peakState, cv: session.tempoCV, stopped: true });
+    session.currentReps = 0;
+  }
+  vibrate([200, 100, 200]);
+  speak('Stop los aktif. Antrenman durduruldu. Parmağını kontrol et.', true);
+  document.getElementById('mWound').value = 'Hafif Gerilme';
+  updateTrainUI(); openSaveModal();
+}
+
+// --- SAVE SESSION & RUN INTER-SESSION BANISTER-KALMAN SOLVER ---
+function openSaveModal() {
+  const total = session.completedSets.reduce((a, b) => a + b.reps, 0) + session.currentReps;
+  const setsStr = session.completedSets.map(s => s.reps).join('-') || String(session.currentReps);
+  const avgRest = session.actualRests.length ? Math.round(session.actualRests.reduce((a,b)=>a+b,0)/session.actualRests.length) : todayRx.rest;
+  document.getElementById('saveSummaryText').textContent =
+    `Setler: [${setsStr}] | Toplam: ${total} | Ort. Gerçek Dinlenme: ${avgRest} sn${session.stopLoss ? ' | STOP-LOSS!' : ''}`;
+  document.getElementById('mNRT').value = state.nrtDay;
+  document.getElementById('saveModal').style.display = 'block';
+}
+
+function confirmSaveSession() {
+  if (session.currentReps > 0) {
+    session.completedSets.push({
+      reps: session.currentReps, target: session.liveTargets[session.setIndex] || session.currentReps,
+      endVL: Math.round(session.ewmaVL), peakState: session.peakState, tBest: session.tBest || 0, cv: session.tempoCV
+    });
+    session.currentReps = 0;
+  }
+
+  const setsArr = session.completedSets.map(s => s.reps);
+  const total = setsArr.reduce((a, b) => a + b, 0);
+  const planned = Math.max(1, todayRx.sets.reduce((a, b) => a + b, 0));
+  const compRatio = total / planned;
+
+  const avgVL = session.completedSets.length
+    ? Math.round(session.completedSets.reduce((a, b) => a + (b.endVL || 0), 0) / session.completedSets.length)
+    : 0;
+  const maxSt = session.completedSets.reduce((m, s) => Math.max(m, s.peakState || 0), 0);
+  const bestMs = session.completedSets.reduce((m, s) => (s.tBest && (!m || s.tBest < m)) ? s.tBest : m, 0);
+  const avgCV = session.completedSets.length
+    ? Math.round(session.completedSets.reduce((a, b) => a + (b.cv || 0), 0) / session.completedSets.length)
+    : 0;
+  const decayPct = (setsArr.length >= 2 && setsArr[0] > 0)
+    ? Math.max(0, Math.round((1 - setsArr[setsArr.length - 1] / setsArr[0]) * 100))
+    : 0;
+  const avgRest = session.actualRests.length
+    ? Math.round(session.actualRests.reduce((a, b) => a + b, 0) / session.actualRests.length)
+    : todayRx.rest;
+  const restRatio = avgRest / Math.max(60, state.restBase);
+
+  const rirNum = parseFloat(document.getElementById('mRIR').value) || 2;
+  const woundVal = document.getElementById('mWound').value;
+  const woundBad = (woundVal !== 'Temiz / Kuru') || session.stopLoss;
+  const heavyShift = state.readiness.fatigue === 'heavy';
+  const nrtWave = state.readiness.nrt === 'wave';
+
+  // 1. Banister Normalized Session Impulse
+  const volScore = (total / Math.max(10, state.tEff)) * 18.0;
+  const vlMult = 0.85 + (avgVL / 22.0) * 0.45 + (maxSt >= 3 ? 0.25 : 0) + (avgCV > 18 ? 0.10 : 0);
+  const extMult = (heavyShift ? 1.18 : 1.0) * (nrtWave ? 1.10 : 1.0);
+  const sLoad = Number((volScore * vlMult * extMult).toFixed(1));
+
+  // 2. Update CTL (28d) & ATL (6d)
+  state.ctl = Number((state.ctl + (sLoad - state.ctl) * (1 - Math.exp(-1 / 28))).toFixed(2));
+  state.atl = Number((state.atl + (sLoad - state.atl) * (1 - Math.exp(-1 / 6))).toFixed(2));
+
+  // 3. Kalman-style update of Effective T (anti-oscillation K=0.35)
+  let perfSignal = 0;
+  if (compRatio >= 1.0 && avgVL <= 16 && rirNum >= 2 && maxSt <= 1 && !woundBad) perfSignal = +1.0;
+  else if (compRatio >= 0.95 && avgVL <= 20 && rirNum >= 1.5 && !woundBad) perfSignal = +0.4;
+  else if (compRatio < 0.78 || maxSt >= 3 || decayPct > 30) perfSignal = -0.8;
+  else if (avgVL > 24 || rirNum < 1) perfSignal = -0.35;
+
+  state.tEff = Number(Math.max(8, Math.min(150, state.tEff + 0.35 * perfSignal)).toFixed(2));
+
+  // 4. Adaptive Base Rest Update (60..210s)
+  if (maxSt >= 3 || decayPct > 25 || restRatio > 1.15) state.restBase = Math.min(210, state.restBase + 15);
+  else if (maxSt <= 1 && avgVL < 15 && decayPct < 12 && restRatio <= 1.0) state.restBase = Math.max(75, state.restBase - 10);
+
+  if (!woundBad && total > 0) state.streak = (state.streak || 0) + 1;
+  state.nrtDay = parseInt(document.getElementById('mNRT').value, 10) || state.nrtDay;
+  state.lastSessionDate = new Date().toISOString().slice(0, 10);
+
+  // Compute Next-Day Closed-Loop Prescription
+  const nextReadiness = { ...state.readiness, wound: woundVal === 'Kızarıklık / Sızıntı' ? 'suspect' : state.readiness.wound };
+  state.nextRx = computePrescription(nextReadiness);
+
+  const entry = {
+    ver: '4.0',
+    date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    tEff: state.tEff,
+    sLoad, ctl: state.ctl, atl: state.atl, tsb: Number((state.ctl - state.atl).toFixed(1)),
+    sets: setsArr, total, avgVL, vlLimit: todayRx.vl, maxState: maxSt, bestMs, avgCV, decayPct,
+    avgRest, rir: document.getElementById('mRIR').value,
+    cnsHz: state.lastCnsHz,
+    wound: woundVal, stopLoss: session.stopLoss,
+    weight: document.getElementById('mWeight').value.trim(),
+    nrtDay: state.nrtDay,
+    nextSets: state.nextRx.sets, nextRest: state.nextRx.rest, nextMode: state.nextRx.mode,
+    note: document.getElementById('mNote').value.trim()
+  };
+
+  state.logs.unshift(entry);
+  persistState();
+
+  document.getElementById('saveModal').style.display = 'none';
+  resetLiveSession();
+  recalcTodayRx();
+  renderLogs();
+  copyText(formatChatLine(entry));
+  switchTab('adapt');
+  toast('Yarının adaptif reçetesi hesaplandı ve log kopyalandı!');
+}
+
+function logRestDay() {
+  state.ctl = Number((state.ctl + (0 - state.ctl) * (1 - Math.exp(-1 / 28))).toFixed(2));
+  state.atl = Number((state.atl + (0 - state.atl) * (1 - Math.exp(-1 / 6))).toFixed(2));
+  state.streak = 0;
+  state.nextRx = computePrescription(state.readiness);
+  persistState();
+  recalcTodayRx();
+  toast('1 dinlenme günü işlendi — ATL düştü, TSB toparlandı.');
+}
+
+function resetEngine() {
+  if (!confirm('Banister-Kalman motoru T=22 tabanına sıfırlansın mı? (Loglar korunur)')) return;
+  const keepLogs = state.logs;
+  state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  state.logs = keepLogs;
+  persistState();
+  syncSettingsUI();
+  resetLiveSession();
+  recalcTodayRx();
+  toast('Motor T=22 tabanına sıfırlandı.');
+}
+
+function resetLiveSession() {
+  clearInterval(session.restTimer);
+  session = createEmptySession();
+  session.liveTargets = [...todayRx.sets];
+  document.getElementById('restCard').style.display = 'none';
+  document.getElementById('btnFinishSet').textContent = 'SETİ BİTİR & DİNLEN';
+  updateTrainUI(); drawFatigueChart();
+}
+
+function renderAdaptTab() {
+  const rx = state.nextRx || todayRx;
+  document.getElementById('nextModePill').textContent = rx.mode;
+  document.getElementById('nextSetsText').textContent = rx.sets.length ? `[ ${rx.sets.join(' - ')} ]  (Top: ${rx.sets.reduce((a,b)=>a+b,0)})` : 'DİNLENME GÜNÜ — ŞINAV YOK';
+  document.getElementById('nextMetaText').textContent = `Dinlenme: ${rx.rest} sn • VL Eşik: %${rx.vl} • 5+1 Seri: ${state.streak}/5`;
+  document.getElementById('nextReasonText').textContent = rx.reason || '';
+
+  const tsb = Number((state.ctl - state.atl).toFixed(1));
+  document.getElementById('mTeff').textContent = state.tEff.toFixed(1);
+  document.getElementById('mCTL').textContent = state.ctl.toFixed(1);
+  document.getElementById('mATL').textContent = state.atl.toFixed(1);
+  const tsbEl = document.getElementById('mTSB');
+  tsbEl.textContent = (tsb >= 0 ? '+' : '') + tsb;
+  tsbEl.className = 'val ' + (tsb >= 2 ? 'neon' : (tsb < -6 ? 'red' : 'yel'));
+  document.getElementById('mCNS').textContent = state.cnsBaseHz ? state.cnsBaseHz + ' Hz' : '-- Hz';
+  document.getElementById('mRestBase').textContent = state.restBase + 's';
+}
+
+// --- HIGH-DPI CANVAS FATIGUE CURVE ---
+function drawFatigueChart() {
+  const canvas = document.getElementById('vlCanvas');
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const W = Math.max(260, rect.width || 320);
+  const H = 110;
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 28, padR = 12, padT = 10, padB = 18;
+  const gw = W - padL - padR, gh = H - padT - padB, maxY = 45;
+  const vlCut = todayRx.vl || 18;
+  const yOf = (vl) => padT + gh - (Math.min(maxY, Math.max(0, vl)) / maxY) * gh;
+
+  const yCut = yOf(vlCut), yRed = yOf(vlCut + 6), yYel = yOf(vlCut * 0.55);
+  ctx.fillStyle = 'rgba(255,46,76,0.11)'; ctx.fillRect(padL, padT, gw, yRed - padT);
+  ctx.fillStyle = 'rgba(255,107,0,0.10)'; ctx.fillRect(padL, yRed, gw, yCut - yRed);
+  ctx.fillStyle = 'rgba(255,214,0,0.06)'; ctx.fillRect(padL, yCut, gw, yYel - yCut);
+
+  ctx.strokeStyle = '#1E2733'; ctx.lineWidth = 1; ctx.font = '9px monospace'; ctx.fillStyle = '#6E7F91';
+  [0, 10, 20, 30, 40].forEach(v => {
+    const y = yOf(v); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(v + '%', 2, y + 3);
+  });
+
+  ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#FF6B00'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(padL, yCut); ctx.lineTo(W - padR, yCut); ctx.stroke(); ctx.restore();
+
+  const pts = session.ewmaVLList, raws = session.rawVLList, n = pts.length;
+  const maxSlots = Math.max(10, n + 3);
+  const xOf = (i) => padL + (i / (maxSlots - 1)) * gw;
+
+  const stColors = ['#39FF14', '#FFD600', '#FF6B00', '#FF2E4C'];
+  const curveColor = stColors[session.fatigueState] || '#39FF14';
+  const rdEl = document.getElementById('chartReadout');
+  rdEl.style.color = curveColor;
+  rdEl.textContent = `Baz: ${session.tBest ? session.tBest + 'ms' : '--'} | CV: %${session.tempoCV} | Eğim: ${session.slope >= 0 ? '+' : ''}${session.slope}`;
+
+  if (n === 0) {
+    ctx.fillStyle = '#536273'; ctx.font = '10.5px monospace';
+    ctx.fillText('2. tekrardan itibaren EWMA eğrisi ve tahmin çizilir...', padL + 6, padT + gh / 2 + 4);
+    return;
+  }
+
+  ctx.fillStyle = 'rgba(238,243,248,0.35)';
+  raws.forEach((rv, i) => { ctx.beginPath(); ctx.arc(xOf(i), yOf(rv), 2.3, 0, Math.PI * 2); ctx.fill(); });
+
+  ctx.strokeStyle = curveColor; ctx.lineWidth = 2.4; ctx.beginPath();
+  pts.forEach((v, i) => { const x = xOf(i), y = yOf(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.stroke();
+
+  ctx.fillStyle = curveColor;
+  pts.forEach((v, i) => { ctx.beginPath(); ctx.arc(xOf(i), yOf(v), i === n - 1 ? 4 : 2.3, 0, Math.PI * 2); ctx.fill(); });
+
+  if (n >= 2 && session.slope > 0.5) {
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(xOf(n - 1), yOf(pts[n - 1])); ctx.lineTo(xOf(n + 1), yOf(pts[n - 1] + session.slope * 2));
+    ctx.stroke(); ctx.restore();
+  }
+
+  ctx.fillStyle = '#6E7F91'; ctx.font = '9px monospace';
+  for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 6))) ctx.fillText('R' + (i + 2), xOf(i) - 5, H - 4);
+}
+
+function updateTrainUI() {
+  document.getElementById('activePlanTitle').textContent = `Bugün: ${todayRx.mode}`;
+  document.getElementById('targetMeta').textContent = `Teff=${state.tEff.toFixed(1)} | VL %${todayRx.vl}`;
+
+  const pillsEl = document.getElementById('setPills');
+  if (!session.liveTargets.length) {
+    pillsEl.innerHTML = '<div class="set-pill current">DİNLENME / KORUMA GÜNÜ</div>';
+  } else {
+    pillsEl.innerHTML = session.liveTargets.map((tgt, idx) => {
+      let cls = '';
+      let txt = `S${idx + 1}: ${tgt}`;
+      if (idx < session.completedSets.length) { cls = 'done'; txt = `S${idx + 1}: ${session.completedSets[idx].reps}✓`; }
+      else if (idx === session.setIndex) cls = 'current';
+      if (todayRx.sets[idx] && tgt !== todayRx.sets[idx] && idx >= session.completedSets.length) cls += ' adapted';
+      return `<div class="set-pill ${cls}">${txt}</div>`;
+    }).join('');
+  }
+
+  const totalDone = session.completedSets.reduce((a, b) => a + b.reps, 0) + session.currentReps;
+  const curTgt = session.liveTargets[session.setIndex] || 0;
+  document.getElementById('statTarget').textContent = curTgt || '-';
+
+  const vlEl = document.getElementById('statTrendVL');
+  vlEl.textContent = '%' + Math.round(session.ewmaVL);
+  vlEl.className = 'val ' + (['neon', 'yel', 'orange', 'red'][session.fatigueState] || 'neon');
+
+  const predEl = document.getElementById('statPred');
+  if (session.fatigueState >= 3) { predEl.textContent = 'DUR'; predEl.className = 'val red'; }
+  else if (session.predLeft !== null) { predEl.textContent = '~' + session.predLeft; predEl.className = 'val cyan'; }
+  else { predEl.textContent = '--'; predEl.className = 'val cyan'; }
+
+  document.getElementById('statTotal').textContent = totalDone;
+
+  const pad = document.getElementById('touchPad');
+  pad.classList.remove('st-1', 'st-2', 'st-3', 'rest-mode', 'stop-mode');
+  const banner = document.getElementById('stateBanner');
+  const repBig = document.getElementById('repBig');
+  const hint = document.getElementById('padHint');
+  const sub = document.getElementById('padSub');
+
+  if (workoutBlocked) {
+    pad.classList.add('stop-mode'); banner.textContent = 'YARA BLOKU'; repBig.textContent = 'BLOK';
+    hint.textContent = 'YARA KONTROLÜ GEREKLİ'; sub.textContent = 'Yukarıdaki yara seçeneği temizlenmeden açılmaz.';
+  } else if (session.stopLoss) {
+    pad.classList.add('stop-mode'); banner.textContent = 'STOP-LOSS'; repBig.textContent = 'DUR';
+    hint.textContent = 'PANSUMANI AÇIP KONTROL ET'; sub.textContent = 'Seansı kaydet ve dinlenmeye geç.';
+  } else if (session.resting) {
+    pad.classList.add('rest-mode'); banner.textContent = 'TOPARLANMA • GERÇEK SÜRE KAYDI';
+    const m = Math.floor(session.restLeft / 60), s = String(session.restLeft % 60).padStart(2, '0');
+    repBig.textContent = `${m}:${s}`;
+    hint.textContent = `SONRAKİ SET: S${session.setIndex + 1} (HEDEF ${curTgt})`;
+    sub.textContent = 'Nefesini düzenle • Sol parmağını gevşek bırak';
+  } else if (!session.liveTargets.length) {
+    banner.textContent = 'TOPARLANMA GÜNÜ'; repBig.textContent = 'OFF';
+    hint.textContent = 'BUGÜN ŞINAV YOK'; sub.textContent = 'Adaptif Motor sekmesinden dinlenme günü işleyebilirsin.';
+  } else {
+    if (session.fatigueState > 0) pad.classList.add('st-' + session.fatigueState);
+    const bTexts = ['TAZE • OPTİMAL HIZ', 'SARI • EĞRİ YÜKSELİYOR', 'TURUNCU • EŞİKTE (KİLİTLİ)', 'KIRMIZI • YORGUNLUK KİLİDİ — BİTİR!'];
+    banner.textContent = bTexts[session.fatigueState];
+    repBig.textContent = session.currentReps;
+    hint.textContent = session.currentReps === 0 ? `SET ${session.setIndex + 1} HAZIR • DOKUNARAK BAŞLA`
+      : (session.fatigueState === 3 ? 'EĞRİ KİLİTLENDİ — SETİ HEMEN BİTİR!'
+      : (session.fatigueState === 2 ? 'EŞİKTESİN — SON 1 TEKRAR VEYA BİTİR'
+      : (session.fatigueState === 1 ? 'HIZ DÜŞÜYOR — NEFES VER' : 'İNİŞTE NEFES AL • İTİŞTE VER')));
+    const cyc = session.lastCycleMs ? session.lastCycleMs + 'ms' : '--';
+    const dwl = session.lastDwellMs ? session.lastDwellMs + 'ms' : '--';
+    const prd = session.fatigueState >= 3 ? 'DUR' : (session.predLeft !== null ? '~' + session.predLeft : '--');
+    sub.textContent = `Döngü: ${cyc} | Dip: ${dwl} | CV: %${session.tempoCV} | Kalan: ${prd}`;
+  }
+}
+
+// --- S23 DIAGNOSTICS & CAMERA / MIC / GYRO ---
+function isLocalOrHTTPS() {
+  return window.isSecureContext && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+}
+
+function renderDiagnostics() {
+  const proto = location.protocol;
+  const secure = window.isSecureContext;
+  const hasCamAPI = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+  const envBadge = document.getElementById('envBadge');
+  const protoTag = document.getElementById('protoTag');
+  const originAlert = document.getElementById('originAlert');
+
+  protoTag.textContent = proto + (location.hostname ? '//' + location.hostname : '');
+
+  if (secure && hasCamAPI) {
+    envBadge.textContent = (location.hostname === 'localhost' ? 'LOCALHOST' : 'HTTPS') + ' • TAM SENSÖR';
+    envBadge.className = 'badge ok';
+    originAlert.style.display = 'none';
+  } else {
+    envBadge.textContent = 'YEREL DOSYA (' + proto.replace(':', '') + ')';
+    envBadge.className = 'badge warn';
+    originAlert.style.display = 'block';
+    originAlert.innerHTML = `<strong>KAMERA/MİKROFON BİLGİSİ:</strong> Dosya <code>${proto}</code> ile açıldığı için Android Chrome kamera API'sini gizledi (ayarların açık olsa bile). Pointer VBT + CNS Test + Sesli Koç + Adaptif Motor şu an <strong>%100 çalışıyor</strong>. Kamerayı açmak için <em>S23 / Kurulum</em> sekmesindeki 30 sn'lik <code>localhost</code> adımını uygula.`;
+  }
+
+  const pills = [
+    { name: 'CNS Tap', ok: true },
+    { name: 'Pointer VBT', ok: true },
+    { name: 'Banister-Kalman', ok: true },
+    { name: 'TTS + Haptik', ok: 'speechSynthesis' in window },
+    { name: 'Kamera VBT', ok: secure && hasCamAPI, needHost: !(secure && hasCamAPI) },
+    { name: 'Nefes/Ses Mic', ok: secure && hasCamAPI, needHost: !(secure && hasCamAPI) }
+  ];
+  document.getElementById('sensorBar').innerHTML = pills.map(p => {
+    const cls = p.ok ? 'ok' : (p.needHost ? 'warn' : 'err');
+    const txt = p.ok ? '● ' + p.name : (p.needHost ? '○ ' + p.name + ' (localhost)' : '✕ ' + p.name);
+    return `<span class="badge ${cls}">${txt}</span>`;
+  }).join('');
+}
+
+async function diagnoseCamera() {
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    toast(`Android ${location.protocol} engeli: navigator.mediaDevices gizli. localhost veya HTTPS gerekli!`);
+    return;
+  }
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    s.getTracks().forEach(t => t.stop());
+    toast('BAŞARILI! Ön kamera erişimi tamamen açık.');
+  } catch (e) {
+    toast('Kamera hatası: ' + e.name + ' — Chrome Site Ayarlarından bu adres için izni sıfırla.');
+  }
+}
+
+function setInputMode(mode) {
+  if (mode === 'cam') {
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast(`Dosya ${location.protocol} ile açıldığı için kamera bloklu. "S23 / Kurulum" sekmesine bak.`);
+      switchTab('setup');
+      return;
+    }
+    startCameraVBT();
+  } else {
+    stopCameraVBT();
+  }
+  inputMode = mode;
+  document.getElementById('mode-touch').classList.toggle('active', mode === 'touch');
+  document.getElementById('mode-cam').classList.toggle('active', mode === 'cam');
+}
+
+function calibrateCam() {
+  camCalibBase = null;
+  toast('Kamera referans ışığı sıfırlandı — üst pozisyonda 1 sn dur.');
+}
+
+async function startCameraVBT() {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 160, height: 120 }, audio: false });
+    const v = document.getElementById('camVideo');
+    v.srcObject = camStream; await v.play();
+    document.getElementById('camWrap').style.display = 'block';
+    camCalibBase = null; camIsDown = false;
+    const c = document.getElementById('camCanvas');
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+
+    camTimer = setInterval(() => {
+      if (session.resting || session.stopLoss || workoutBlocked) return;
+      ctx.drawImage(v, 0, 0, 80, 60);
+      const data = ctx.getImageData(18, 12, 44, 36).data;
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) sum += (data[i]*0.299 + data[i+1]*0.587 + data[i+2]*0.114);
+      const luma = sum / (data.length / 4);
+      if (camCalibBase === null) camCalibBase = luma;
+      else if (!camIsDown) camCalibBase = camCalibBase * 0.985 + luma * 0.015;
+
+      const dropRatio = Math.max(0, Math.min(1, (camCalibBase - luma) / Math.max(15, camCalibBase * 0.42)));
+      const depthPct = Math.round(dropRatio * 100);
+      document.getElementById('depthBarFill').style.width = depthPct + '%';
+      document.getElementById('camMetrics').textContent = `Derinlik: %${depthPct}`;
+
+      if (!camIsDown && depthPct >= 68) {
+        camIsDown = true;
+        document.getElementById('camState').textContent = 'DİP ALGILANDI';
+      } else if (camIsDown && depthPct <= 30) {
+        camIsDown = false;
+        const now = performance.now();
+        if (now - session.lastTapTime >= state.debounceMs) {
+          session.lastTapTime = now;
+          document.getElementById('camState').textContent = 'KALKIŞ • SAYILDI';
+          registerRepAt(now);
+        }
+      }
+    }, 60);
+    toast('Ön Kamera Optik VBT aktif!');
+  } catch (e) {
+    toast('Kamera açılamadı: ' + e.name);
+    setInputMode('touch');
+  }
+}
+
+function stopCameraVBT() {
+  if (camTimer) { clearInterval(camTimer); camTimer = null; }
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  document.getElementById('camWrap').style.display = 'none';
+}
+
+async function toggleBreathMic() {
+  if (breathActive) {
+    clearInterval(breathTimer);
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    breathActive = false;
+    document.getElementById('breathWrap').style.display = 'none';
+    document.getElementById('mode-breath').classList.remove('active');
+    return;
+  }
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    toast('Nefes mikrofonu için localhost veya HTTPS gerekli (S23 / Kurulum sekmesine bak).');
+    return;
+  }
+  try {
+    initAudio();
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    const src = audioCtx.createMediaStreamSource(micStream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const buf = new Uint8Array(analyser.frequencyBinCount);
+    breathActive = true;
+    document.getElementById('breathWrap').style.display = 'block';
+    document.getElementById('mode-breath').classList.add('active');
+    let lastExhale = performance.now();
+
+    breathTimer = setInterval(() => {
+      analyser.getByteTimeDomainData(buf);
+      let rms = 0;
+      for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; rms += v * v; }
+      rms = Math.sqrt(rms / buf.length);
+      const pct = Math.min(100, Math.round(rms * 350));
+      document.getElementById('breathFill').style.width = pct + '%';
+      if (pct > 32) {
+        lastExhale = performance.now();
+        document.getElementById('breathStatus').textContent = 'NEFES VERİŞİ OK';
+      } else if (session.currentReps > 0 && !session.resting && (performance.now() - lastExhale > 3600)) {
+        document.getElementById('breathStatus').textContent = 'VALSALVA UYARISI — NEFES VER!';
+        beep(620, 0.08);
+        lastExhale = performance.now();
+      }
+    }, 100);
+    toast('Akustik Nefes/Valsalva izleyicisi aktif.');
+  } catch (e) {
+    toast('Mikrofon izni alınamadı: ' + e.name);
+  }
+}
+
+function toggleVoiceCmd() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!window.isSecureContext || !SR) {
+    toast('Sesli komut için localhost/HTTPS gerekli. Sesli koçluk (TTS) zaten aktif.');
+    return;
+  }
+  if (voiceActive && recognition) {
+    voiceActive = false; recognition.stop();
+    document.getElementById('mode-voice').classList.remove('active');
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = 'tr-TR'; recognition.continuous = true; recognition.interimResults = false;
+  recognition.onresult = (e) => {
+    const last = e.results[e.results.length - 1][0].transcript.toLowerCase().trim();
+    if (last.includes('yara') || last.includes('ağrı') || last.includes('acil')) triggerStopLoss();
+    else if (last.includes('bitir') || last.includes('dinlen')) finishSet();
+    else if (last.includes('başla') || last.includes('geç')) { if (session.resting) skipRest(); }
+  };
+  recognition.onend = () => { if (voiceActive) try { recognition.start(); } catch (e) {} };
+  recognition.start();
+  voiceActive = true;
+  document.getElementById('mode-voice').classList.add('active');
+  toast('Sesli komut aktif: "Bitir", "Başla", "Yara".');
+}
+
+async function enableSensors() {
+  initAudio();
+  if ('wakeLock' in navigator && window.isSecureContext) {
+    try { wakeLock = await navigator.wakeLock.request('screen'); toast('Wake Lock aktif.'); } catch (e) {}
+  }
+  if (typeof DeviceOrientationEvent !== 'undefined') {
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try { await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+    }
+    window.addEventListener('deviceorientation', (ev) => {
+      if (ev.beta !== null) document.getElementById('tiltVal').textContent = Math.abs(Math.round(ev.beta)) + '°';
+    });
+    toast('Eğim sensörü dinleniyor.');
+  }
+}
+
+// --- LOGS & JSON ---
+function formatChatLine(e) {
+  const stNames = ['Yeşil', 'Sarı', 'Turuncu', 'Kırmızı'];
+  let line = `[Core-OS v4 Log | ${e.date} | Teff=${e.tEff} | CTL:${e.ctl}/ATL:${e.atl}/TSB:${e.tsb} | Setler:${e.sets.join('-')}(Top ${e.total}) | VL:%${e.avgVL}/${e.vlLimit}% | Pik:${stNames[e.maxState]||'-'} | CV:%${e.avgCV} | Düşüş:%${e.decayPct} | GerçekDinl:${e.avgRest}s | RIR:${e.rir} | CNS:${e.cnsHz||'-'}Hz | Yara:${e.wound}${e.stopLoss?' [STOP-LOSS]':''} | Yarın:[${(e.nextSets||[]).join('-')}] ${e.nextRest}s (${e.nextMode})`;
+  if (e.weight) line += ` | Kilo:${e.weight}kg`;
+  if (e.note) line += ` | Not:${e.note}`;
+  return line + ']';
+}
+
+function copyText(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => fallbackCopy(txt));
+  else fallbackCopy(txt);
+}
+function fallbackCopy(txt) {
+  const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
+}
+function copyLastSummary() {
+  if (!state.logs.length) { toast('Henüz kayıtlı seans yok.'); return; }
+  copyText(formatChatLine(state.logs[0]));
+  toast('Son seans kopyalandı.');
+}
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `core_os_v4_yedek_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  toast('JSON yedeği indirildi.');
+}
+function importJSON(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const p = JSON.parse(e.target.result);
+      state = { ...DEFAULT_STATE, ...p, readiness: { ...DEFAULT_STATE.readiness, ...(p.readiness || {}) } };
+      persistState(); syncSettingsUI(); resetLiveSession(); recalcTodayRx(); renderLogs();
+      toast('JSON yedeği yüklendi.');
+    } catch (err) { toast('Geçersiz JSON.'); }
+  };
+  reader.readAsText(file);
+}
+
+function renderLogs() {
+  document.getElementById('logCount').textContent = state.logs.length + ' kayıt';
+  const el = document.getElementById('logList');
+  if (!state.logs.length) { el.innerHTML = '<div style="font-size:12px; color:var(--muted);">Henüz kayıt yok.</div>'; return; }
+  const stNames = ['Yeşil', 'Sarı', 'Turuncu', 'Kırmızı'];
+  el.innerHTML = state.logs.map((l, i) => `
+    <div class="log-item">
+      <div class="log-head">
+        <span>${l.date} • Teff ${l.tEff}</span>
+        <span class="mono" style="color:${l.stopLoss ? 'var(--red)' : 'var(--neon)'}">${l.total} tekrar (TSB ${l.tsb})</span>
+      </div>
+      <div class="mono" style="font-size:10px; color:var(--muted); margin-bottom:4px;">
+        [${l.sets.join('-')}] • VL:%${l.avgVL} • Pik:${stNames[l.maxState]||'-'} • Dinl:${l.avgRest}s • CNS:${l.cnsHz||'-'}Hz • Yara:${l.wound}
+      </div>
+      <div class="mono" style="font-size:10px; color:var(--cyan); margin-bottom:5px;">
+        Sonraki Reçete: [${(l.nextSets||[]).join('-')}] • ${l.nextRest}s (${l.nextMode})
+      </div>
+      <button class="btn sm" onclick="copyText(formatChatLine(state.logs[${i}])); toast('Kopyalandı.');">Sohbete Kopyala</button>
+    </div>
+  `).join('');
+}
+
+function syncSettingsUI() {
+  document.getElementById('inT').value = state.tEff;
+  document.getElementById('inVL').value = state.baseVL;
+  document.getElementById('inDebounce').value = state.debounceMs;
+  document.getElementById('inNRT').value = state.nrtDay;
+  document.getElementById('inTTS').value = state.ttsMode;
+  document.getElementById('inVib').value = state.vibMode;
+  document.getElementById('rdFatigue').value = state.readiness.fatigue;
+  document.getElementById('rdNRT').value = state.readiness.nrt;
+  document.getElementById('rdWound').value = state.readiness.wound;
+  if (state.cnsBaseHz) {
+    document.getElementById('cnsSub').textContent = `Başlamak için buraya seri dokun • Baz: ${state.cnsBaseHz} Hz`;
+  }
+}
+
+function saveSettings() {
+  state.tEff = Math.max(6, parseFloat(document.getElementById('inT').value) || 22);
+  state.baseVL = Math.max(10, Math.min(35, parseInt(document.getElementById('inVL').value, 10) || 20));
+  state.debounceMs = Math.max(300, parseInt(document.getElementById('inDebounce').value, 10) || 520);
+  state.nrtDay = Math.max(1, parseInt(document.getElementById('inNRT').value, 10) || 3);
+  state.ttsMode = document.getElementById('inTTS').value;
+  state.vibMode = document.getElementById('inVib').value;
+  persistState();
+  recalcTodayRx();
+  toast('Ayarlar kaydedildi.');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['train', 'adapt', 'logs', 'setup'][i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'train') setTimeout(drawFatigueChart, 30);
+  if (name === 'adapt') renderAdaptTab();
+}
+
+window.addEventListener('resize', drawFatigueChart);
+
+// --- INIT ---
+applyCalendarDecay();
+bindPrecisionPad();
+bindCNSPad();
+renderDiagnostics();
+syncSettingsUI();
+recalcTodayRx();
+renderLogs();
+drawFatigueChart();
+</script>
+</body>
+</html>
